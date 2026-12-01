@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=4';
-import { createAI } from './ai.js?v=4';
-import { Net, cleanCode } from './net.js?v=4';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=5';
+import { createAI } from './ai.js?v=5';
+import { Net, cleanCode } from './net.js?v=5';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,10 +21,10 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json?v=4', { cache: 'no-cache' })).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=4`, { cache: 'no-cache' }).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=5', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=5`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json?v=4', { cache: 'no-cache' })).json();
+  S.ref = await (await fetch('assets/ref/data.json?v=5', { cache: 'no-cache' })).json();
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -638,6 +638,12 @@ function drawHUD(M, dt) {
     ctx.fillStyle = C.white; L ? ctx.fillRect(bx + bw - tw, by, tw, 30) : ctx.fillRect(bx, by, tw, 30);
     ctx.fillStyle = f.hp > 35 ? C.paper : (Math.floor(M.frame / 8) % 2 ? '#ff4b3a' : C.paper);
     L ? ctx.fillRect(bx + bw - hw, by, hw, 30) : ctx.fillRect(bx, by, hw, 30);
+    if (f.regen) { // recuperando: brilho verde pulsando na ponta da barra
+      ctx.globalAlpha = .55 + Math.sin(performance.now() / 160) * .3; ctx.fillStyle = '#3dff8a';
+      L ? ctx.fillRect(bx + bw - hw, by, Math.min(hw, 14), 30) : ctx.fillRect(bx + hw - Math.min(hw, 14), by, Math.min(hw, 14), 30);
+      ctx.globalAlpha = 1; ctx.font = `900 22px ${FONT}`; ctx.textAlign = L ? 'right' : 'left'; ctx.fillStyle = '#3dff8a';
+      ctx.fillText('+', L ? bx + bw - hw - 4 : bx + hw + 4, by + 23);
+    }
     // fôlego
     ctx.fillStyle = C.ink; ctx.fillRect(bx - 4, by + 36, bw * .62 + 8, 14);
     ctx.fillStyle = f.st < 20 ? '#ff4b3a' : '#4fd2ff'; const sw = bw * .62 * f.st / 100;

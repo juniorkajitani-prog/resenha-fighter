@@ -6,6 +6,8 @@ export const BODY = 42;          // meia largura do corpo (área atingível)
 export const MIN_GAP = 92;
 // regra da casa: todo mundo tem a mesma força, velocidade e alcance de soco
 export const REACH = 124, JAB_REACH = 112;
+// vida volta aos poucos para quem fica um tempo sem levar soco que tire vida
+export const REGEN_DELAY = 3 * 60, REGEN_PER_FRAME = 1.5 / 60;
 export const ROUND_SECONDS = 60;
 export const ROUNDS = 3;
 
@@ -27,7 +29,7 @@ export function newFighter(char, side) {
     cid: char.id, reach: REACH, jabReach: JAB_REACH,
     x: side === 0 ? 330 : W - 330, face: side === 0 ? 1 : -1,
     hp: 100, st: 100, state: 'idle', t: 0, move: null, hitDone: false,
-    kd: 0, mash: 0, count: 0, pts: 0, walk: 0, blockT: 0,
+    kd: 0, mash: 0, count: 0, pts: 0, walk: 0, blockT: 0, calm: 0, regen: 0,
   };
 }
 
@@ -90,7 +92,7 @@ function stepFighter(M, i, inp) {
         f.mash += inp.mash;
         f.mash = Math.max(0, f.mash - getupDecay(f.kd));
         if (f.mash >= getupNeed(f.kd)) {
-          f.hp = getupHp(f.kd); f.st = Math.max(f.st, 60);
+          f.hp = getupHp(f.kd); f.st = Math.max(f.st, 60); f.calm = 0;
           setState(f, 'getup'); M.events.push({ type: 'getup', who: i });
         }
       } else f.mash = 0;
@@ -99,6 +101,12 @@ function stepFighter(M, i, inp) {
     case 'getup':
       if (f.t >= 40) { setState(f, 'idle'); M.phase = 'fight'; M.events.push({ type: 'resume' }); }
       break;
+  }
+  // vida volta aos poucos (só em luta, de pé, sem levar soco que tire vida)
+  f.calm++;
+  f.regen = 0;
+  if (M.phase === 'fight' && f.calm > REGEN_DELAY && f.hp > 0 && f.hp < 100 && f.state !== 'down' && f.state !== 'getup' && f.state !== 'ko') {
+    f.hp = Math.min(100, f.hp + REGEN_PER_FRAME); f.regen = 1;
   }
   // fôlego volta aos poucos
   if (f.state === 'idle' || f.state === 'walk') f.st = Math.min(100, f.st + 0.26);
@@ -123,7 +131,7 @@ function tryHit(M, i) {
   }
   let dmg = m.dmg * (f.slow ? 0.7 : 1);
   if (o.state === 'jab' || o.state === 'strong') dmg *= 1.25; // contra-ataque
-  o.hp = Math.max(0, o.hp - dmg);
+  o.hp = Math.max(0, o.hp - dmg); o.calm = 0;
   f.pts += dmg;
   o.x += f.face * m.push;
   o.move = null; o.hurtT = m.hurt; setState(o, 'hurt');
@@ -209,7 +217,7 @@ export function step(M, inputs) {
 export function snapshot(M) {
   return {
     p: M.phase, pt: M.pt, r: M.round, tm: M.timer, w: M.winner, rs: M.reason, fr: M.frame,
-    f: M.f.map(f => [Math.round(f.x * 10) / 10, f.face, Math.round(f.hp * 10) / 10, Math.round(f.st), f.state, f.t, f.move, f.kd, Math.round(f.mash * 10) / 10, f.count, f.slow || 0]),
+    f: M.f.map(f => [Math.round(f.x * 10) / 10, f.face, Math.round(f.hp * 10) / 10, Math.round(f.st), f.state, f.t, f.move, f.kd, Math.round(f.mash * 10) / 10, f.count, f.slow || 0, f.regen]),
   };
 }
 export function applySnapshot(M, s) {
@@ -217,6 +225,6 @@ export function applySnapshot(M, s) {
   s.f.forEach((a, i) => {
     const f = M.f[i];
     f.tx = a[0]; if (f.x === undefined || Math.abs(f.x - a[0]) > 120) f.x = a[0];
-    f.face = a[1]; f.hp = a[2]; f.st = a[3]; f.state = a[4]; f.t = a[5]; f.move = a[6]; f.kd = a[7]; f.mash = a[8]; f.count = a[9]; f.slow = a[10];
+    f.face = a[1]; f.hp = a[2]; f.st = a[3]; f.state = a[4]; f.t = a[5]; f.move = a[6]; f.kd = a[7]; f.mash = a[8]; f.count = a[9]; f.slow = a[10]; f.regen = a[11] || 0;
   });
 }
