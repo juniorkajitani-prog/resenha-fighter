@@ -288,9 +288,16 @@ for (const b of $$('.touch button[data-k]')) {
 }
 // clicar/tocar na tela também enche o termômetro
 $('#cv').addEventListener('pointerdown', e => { if (isDownMe()) { local.m++; e.preventDefault(); } });
-let touchMode = matchMedia('(pointer: coarse)').matches;
+// celular e tablet: botões na tela sempre aparecem na luta
+let touchMode = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0 || innerWidth < 1024;
 addEventListener('touchstart', () => { if (!touchMode) { touchMode = true; updateTouch(); } }, { passive: true });
-function updateTouch() { $('#touch').hidden = !touchMode; }
+function updateTouch() {
+  $('#touch').hidden = !touchMode;
+  // quem está à esquerda anda para a frente com ▶; quem está à direita, com ◀
+  const leftIsBack = S.me === 0;
+  $('#tl small').textContent = leftIsBack ? 'Trás' : 'Frente';
+  $('#tr small').textContent = leftIsBack ? 'Frente' : 'Trás';
+}
 $('#btn-pause').addEventListener('click', togglePause);
 function togglePause() {
   if (!S.M || S.M.phase === 'over') return;
@@ -496,14 +503,19 @@ const sfx = {
 const cv = $('#cv'), ctx = cv.getContext('2d', { alpha: false });
 let K = 1, bg = null, fgRopes = null;
 function resize() {
-  const ww = innerWidth, wh = innerHeight;
+  const ww = innerWidth, wh = innerHeight, portrait = touchMode && wh > ww;
   let w = Math.min(ww, wh * 16 / 9), h = w * 9 / 16;
   const dpr = Math.min(devicePixelRatio || 1, ww * wh > 1.2e6 ? 1.5 : 2);
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  // celular em pé: luta em cima, controles embaixo
+  if (portrait) { cv.style.top = 'calc(env(safe-area-inset-top, 0px) + 64px)'; cv.style.transform = 'translateX(-50%)'; }
+  else { cv.style.top = '50%'; cv.style.transform = 'translate(-50%,-50%)'; }
+  $('#s-fight').classList.toggle('portrait', portrait);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   K = cv.width / VW;
   bg = makeLayer(drawBackground); fgRopes = makeLayer(drawFrontRopes);
-  $('#rotate').hidden = !(touchMode && wh > ww);
+  const tip = $('#rotate'); tip.hidden = !portrait;
+  clearTimeout(resize.t); if (portrait) resize.t = setTimeout(() => { tip.hidden = true; }, 5000);
 }
 addEventListener('resize', () => { if ($('#s-fight').classList.contains('active')) resize(); });
 function makeLayer(fn) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.setTransform(K, 0, 0, K, 0, 0); fn(x); return c; }

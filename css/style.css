@@ -111,8 +111,9 @@ kbd{display:inline-block;min-width:30px;text-align:center;font:800 15px/1 var(--
 .touch button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid rgba(255,253,245,.85);background:rgba(23,19,15,.45);color:var(--white);font:900 22px/1 var(--disp);text-transform:uppercase}
 .touch button.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 .pad-l{position:absolute;left:calc(16px + var(--safe-l));bottom:calc(18px + var(--safe-b));display:flex;gap:12px}
-.pad-l button{width:84px;height:84px;border-radius:50%;font-size:32px}
-.pad-r{position:absolute;right:calc(16px + var(--safe-r));bottom:calc(18px + var(--safe-b));display:grid;grid-template-columns:repeat(2,84px);grid-template-rows:84px 84px;gap:10px}
+.pad-l button{width:88px;height:88px;border-radius:50%;font-size:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pad-l small,.touch small{font:800 13px/1 var(--body);text-transform:uppercase;letter-spacing:.02em}
+.pad-r{position:absolute;right:calc(16px + var(--safe-r));bottom:calc(18px + var(--safe-b));display:grid;grid-template-columns:repeat(2,88px);grid-template-rows:88px 88px;gap:10px}
 .pad-r button{border-radius:50%}
 .pad-r .def{grid-column:1;grid-row:2;border-color:#7fb0ff}
 .pad-r .jab{grid-column:1;grid-row:1}
@@ -120,7 +121,15 @@ kbd{display:inline-block;min-width:30px;text-align:center;font:800 15px/1 var(--
 .mash{position:absolute;inset:auto calc(20px + var(--safe-r)) calc(20px + var(--safe-b)) auto;width:min(46vw,360px);height:min(42vh,230px);border-radius:24px!important;background:var(--pink)!important;border-color:var(--white)!important;font-size:40px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .mash small{font:700 16px/1 var(--body);text-transform:none}
 .mash.on{transform:scale(.96)}
-.rotate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,6,15,.88);color:var(--paper);font:900 34px/1.05 var(--disp);text-align:center;padding:40px;z-index:6;text-transform:uppercase}
+.rotate{position:absolute;left:12px;right:12px;top:calc(8px + var(--safe-t));background:var(--paper);color:var(--ink);font:800 16px/1.2 var(--body);text-align:center;padding:10px 14px;z-index:6;pointer-events:none;box-shadow:4px 4px 0 var(--pink)}
+/* celular em pé: controles grandes embaixo da luta */
+#s-fight.portrait .pause-btn{bottom:auto;top:calc(14px + var(--safe-t))}
+#s-fight.portrait .pad-l{bottom:calc(28px + var(--safe-b));gap:14px}
+#s-fight.portrait .pad-l{left:calc(12px + var(--safe-l));gap:10px}
+#s-fight.portrait .pad-l button{width:min(21vw,96px);height:min(21vw,96px)}
+#s-fight.portrait .pad-r{right:calc(12px + var(--safe-r));bottom:calc(28px + var(--safe-b));gap:8px;grid-template-columns:repeat(2,min(20vw,92px));grid-template-rows:repeat(2,min(20vw,92px))}
+#s-fight.portrait .pad-r button{font-size:19px}
+#s-fight.portrait .mash{width:auto;left:calc(20px + var(--safe-l));height:min(30vh,220px)}
 
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,6,15,.62);z-index:8;padding:16px}
 .card{background:var(--paper);box-shadow:8px 8px 0 var(--pink);padding:26px 30px;display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:min(380px,90vw);max-width:94vw;transform:rotate(-.8deg)}
