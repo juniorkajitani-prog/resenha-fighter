@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js';
-import { createAI } from './ai.js';
-import { Net, cleanCode } from './net.js';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=4';
+import { createAI } from './ai.js?v=4';
+import { Net, cleanCode } from './net.js?v=4';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,10 +21,10 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json')).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json`).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=4', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=4`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json')).json();
+  S.ref = await (await fetch('assets/ref/data.json?v=4', { cache: 'no-cache' })).json();
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -294,9 +294,8 @@ addEventListener('touchstart', () => { if (!touchMode) { touchMode = true; updat
 function updateTouch() {
   $('#touch').hidden = !touchMode;
   // quem está à esquerda anda para a frente com ▶; quem está à direita, com ◀
-  const leftIsBack = S.me === 0;
-  $('#tl small').textContent = leftIsBack ? 'Trás' : 'Frente';
-  $('#tr small').textContent = leftIsBack ? 'Frente' : 'Trás';
+  const leftIsBack = S.me === 0, a = $('#tl small'), b = $('#tr small');
+  if (a && b) { a.textContent = leftIsBack ? 'Trás' : 'Frente'; b.textContent = leftIsBack ? 'Frente' : 'Trás'; }
 }
 $('#btn-pause').addEventListener('click', togglePause);
 function togglePause() {
