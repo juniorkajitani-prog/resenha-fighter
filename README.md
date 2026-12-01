@@ -1,6 +1,6 @@
 # Resenha Fighter
 
-Jogo de luta no navegador com 17 lutadores da resenha.
+Jogo de luta no navegador com 18 lutadores da resenha.
 
 **Jogar:** https://juniorkajitani-prog.github.io/resenha-fighter/
 
