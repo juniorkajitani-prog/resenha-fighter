@@ -40,11 +40,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .slab{border:0;background:var(--ink);color:var(--paper);font-family:var(--disp);font-weight:800;font-size:clamp(22px,2.2vw,28px);letter-spacing:.01em;padding:12px 24px 10px;min-height:52px;line-height:1;transform:rotate(-.6deg);box-shadow:4px 4px 0 rgba(23,19,15,.25);transition:transform .08s,box-shadow .08s}
 .slab:hover{transform:rotate(-.6deg) translate(-2px,-2px);box-shadow:6px 6px 0 var(--pink)}
 .slab:active{transform:rotate(-.6deg) translate(2px,2px);box-shadow:1px 1px 0 var(--pink)}
-.slab.alt{background:var(--pink);color:var(--white)}
+.slab.alt{background:#d1005f;color:var(--white)}
 .slab.alt:hover{box-shadow:6px 6px 0 var(--ink)}
 .slab.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
 .slab.mini{font-size:20px;min-height:44px;padding:9px 16px 7px}
-.slab.big{font-size:clamp(30px,3vw,40px);padding:12px 40px 10px;background:var(--pink);color:var(--white)}
+.slab.big{font-size:clamp(30px,3vw,40px);padding:12px 40px 10px;background:#d1005f;color:var(--white)}
 .slab:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
 
 /* escalação dos lutadores na entrada */
