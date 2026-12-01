@@ -318,14 +318,16 @@ function updateWait() {
 
 /* ---------- laço principal ---------- */
 let raf = 0, last = 0, acc = 0, hiddenTimer = 0;
-function startLoop() { stopLoop(); S.running = true; last = performance.now(); acc = 0; raf = requestAnimationFrame(frame); }
+function startLoop() { stopLoop(); S.running = true; last = performance.now(); acc = 0; raf = requestAnimationFrame(frame); hostBackground(); }
 function stopLoop() { S.running = false; cancelAnimationFrame(raf); clearInterval(hiddenTimer); hiddenTimer = 0; }
-document.addEventListener('visibilitychange', () => {
-  // quem hospeda a sala continua simulando com a aba em segundo plano
-  if (!S.running) return;
-  if (document.hidden && S.mode === 'online' && S.me === 0) { hiddenTimer = setInterval(() => { let n = 0; const now = performance.now(); acc += (now - last) / 1000; last = now; while (acc >= 1 / FPS && n++ < 10) { tick(); acc -= 1 / FPS; } }, 33); }
-  else { clearInterval(hiddenTimer); hiddenTimer = 0; last = performance.now(); }
-});
+function hostBackground() {
+  // quem hospeda a sala continua simulando mesmo com a aba em segundo plano
+  clearInterval(hiddenTimer); hiddenTimer = 0;
+  if (S.running && document.hidden && S.mode === 'online' && S.me === 0) {
+    hiddenTimer = setInterval(() => { let n = 0; const now = performance.now(); acc += Math.min(2, (now - last) / 1000); last = now; while (acc >= 1 / FPS && n++ < 120) { tick(); acc -= 1 / FPS; } }, 16);
+  } else last = performance.now();
+}
+document.addEventListener('visibilitychange', hostBackground);
 
 function frame(now) {
   if (!S.running) return;
