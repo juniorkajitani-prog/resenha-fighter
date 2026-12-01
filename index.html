@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ffe500">
+<title>Resenha Fighter</title>
+<meta name="description" content="Jogo de luta da resenha: escolha seu lutador e enfrente o computador ou um amigo online com um código.">
+<meta property="og:title" content="Resenha Fighter">
+<meta property="og:description" content="Escolha seu lutador e chame a resenha para a luta. Online com código ou contra o computador.">
+<meta property="og:url" content="https://juniorkajitani-prog.github.io/resenha-fighter/">
+<meta property="og:image" content="https://juniorkajitani-prog.github.io/resenha-fighter/assets/og.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- TÍTULO -->
+  <section id="s-title" class="screen poster active">
+    <div class="title-wrap">
+      <h1 class="logo"><span class="l1">Resenha</span><span class="l2">Fighter</span></h1>
+      <p class="tag">A resenha virou luta. Escolha um dos 17 e prove quem manda na laje.</p>
+      <nav class="menu">
+        <button class="slab" data-go="cpu">Jogar contra o computador</button>
+        <button class="slab alt" data-go="online">Jogar online com um amigo</button>
+        <button class="slab ghost" data-go="help">Como jogar</button>
+      </nav>
+    </div>
+    <div class="hero" aria-hidden="true"><img src="assets/lineup.webp" alt="" width="1384" height="824" fetchpriority="high"></div>
+  </section>
+
+  <!-- COMO JOGAR -->
+  <section id="s-help" class="screen poster">
+    <div class="sheet">
+      <h2>Como jogar</h2>
+      <div class="cols">
+        <div>
+          <h3>Teclado</h3>
+          <dl class="keys">
+            <dt><kbd>A</kbd><kbd>D</kbd> ou <kbd>←</kbd><kbd>→</kbd></dt><dd>Andar</dd>
+            <dt><kbd>J</kbd></dt><dd>Jab: rápido e fraco</dd>
+            <dt><kbd>K</kbd></dt><dd>Soco forte: lento e pesado</dd>
+            <dt><kbd>L</kbd> ou <kbd>S</kbd> (segurar)</dt><dd>Defesa</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Pausar</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Celular</h3>
+          <p>Setas à esquerda para andar. À direita: defesa e os dois socos. Gire o celular para jogar deitado.</p>
+          <h3>Regras da casa</h3>
+          <ul class="rules">
+            <li>Todo mundo tem a mesma força. Ganha quem lutar melhor.</li>
+            <li>Soco defendido não tira vida, só fôlego.</li>
+            <li>Sem fôlego, o soco fica lento e fraco.</li>
+            <li>Vida zerou, caiu. O juiz conta até 10: encha o termômetro clicando rápido para levantar. Cada queda deixa mais difícil.</li>
+            <li>3 rounds de 60 segundos. Sem nocaute, vence quem bateu mais.</li>
+          </ul>
+        </div>
+      </div>
+      <button class="slab" data-go="title">Voltar</button>
+    </div>
+  </section>
+
+  <!-- ONLINE -->
+  <section id="s-online" class="screen poster">
+    <div class="sheet narrow">
+      <h2>Jogar online</h2>
+      <div class="two">
+        <div class="box">
+          <h3>Criar sala</h3>
+          <p>Gera um código. Mande para o seu amigo.</p>
+          <button class="slab" id="btn-host">Criar sala</button>
+          <div id="host-wait" class="wait" hidden>
+            <p class="small">Código da sala</p>
+            <output id="room-code" class="code">-----</output>
+            <div class="row"><button class="slab mini" id="btn-copy-code">Copiar código</button><button class="slab mini alt" id="btn-copy-link">Copiar link</button></div>
+            <p class="status" id="host-status">Esperando o amigo entrar…</p>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Entrar com código</h3>
+          <p>Digite o código que recebeu.</p>
+          <form id="join-form" autocomplete="off">
+            <input id="join-code" maxlength="5" placeholder="EX: K7M2Q" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Código da sala">
+            <button class="slab alt" type="submit">Entrar</button>
+          </form>
+          <p class="status" id="join-status"></p>
+        </div>
+      </div>
+      <button class="slab ghost" data-go="title" id="online-back">Voltar</button>
+    </div>
+  </section>
+
+  <!-- SELEÇÃO -->
+  <section id="s-select" class="screen poster">
+    <header class="sel-head">
+      <button class="back" id="sel-back" aria-label="Voltar">Voltar</button>
+      <h2 id="sel-title">Escolha seu lutador</h2>
+      <span id="sel-net" class="net"></span>
+    </header>
+    <div class="sel-body">
+      <figure class="pick p1"><img id="pick1" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption id="name1">—</figcaption><span class="who" id="who1">Você</span></figure>
+      <div class="grid" id="grid" role="listbox" aria-label="Lutadores"></div>
+      <figure class="pick p2"><img id="pick2" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption id="name2">—</figcaption><span class="who" id="who2">Computador</span></figure>
+    </div>
+    <footer class="sel-foot">
+      <div id="cpu-opts" class="seg" role="radiogroup" aria-label="Dificuldade">
+        <button data-lvl="facil" role="radio">Fácil</button><button data-lvl="medio" role="radio" class="on">Médio</button><button data-lvl="dificil" role="radio">Difícil</button>
+      </div>
+      <button class="slab ghost mini" id="btn-random">Sortear adversário</button>
+      <button class="slab big" id="btn-fight" disabled>Lutar</button>
+    </footer>
+  </section>
+
+  <!-- LUTA -->
+  <section id="s-fight" class="screen">
+    <canvas id="cv"></canvas>
+    <button id="btn-pause" class="pause-btn" aria-label="Pausar">II</button>
+    <div id="touch" class="touch" hidden>
+      <div class="pad-l">
+        <button data-k="l" aria-label="Andar para a esquerda">◀</button>
+        <button data-k="r" aria-label="Andar para a direita">▶</button>
+      </div>
+      <div class="pad-r">
+        <button data-k="block" class="def">Defesa</button>
+        <button data-k="jab" class="jab">Jab</button>
+        <button data-k="strong" class="str">Soco</button>
+      </div>
+      <button id="mash" class="mash" data-k="mash" hidden>LEVANTE-SE!<small>toque sem parar</small></button>
+    </div>
+    <div id="rotate" class="rotate" hidden>Gire o celular para jogar deitado</div>
+
+    <div id="o-pause" class="overlay" hidden>
+      <div class="card">
+        <h2>Pausado</h2>
+        <button class="slab" id="btn-resume">Continuar</button>
+        <button class="slab ghost" id="btn-quit">Sair da partida</button>
+      </div>
+    </div>
+    <div id="o-result" class="overlay" hidden>
+      <div class="card result">
+        <img id="res-img" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        <h2 id="res-title">—</h2>
+        <p id="res-sub"></p>
+        <p id="res-wait" class="status"></p>
+        <div class="col">
+          <button class="slab" id="btn-again">Revanche</button>
+          <button class="slab alt" id="btn-change">Trocar lutador</button>
+          <button class="slab ghost" id="btn-menu">Menu</button>
+        </div>
+      </div>
+    </div>
+    <div id="o-msg" class="overlay" hidden>
+      <div class="card"><h2 id="msg-title">Conexão</h2><p id="msg-text"></p><button class="slab" id="btn-msg-ok">Voltar ao menu</button></div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading" hidden><div><b>Carregando a resenha…</b><span id="load-bar"></span></div></div>
+  <button id="btn-sound" class="sound" aria-label="Som ligado" title="Som">♪</button>
+</div>
+<script src="js/vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
