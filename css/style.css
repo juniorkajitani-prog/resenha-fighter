@@ -91,7 +91,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;font:800 15px/1 var(--
 .who.ready{background:#0a8a3a;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start;overflow:auto;padding:4px}
 .grid{grid-auto-rows:max-content}
-.grid button.long span{font-size:13px;letter-spacing:-.01em}
+.grid button.long span{font-size:13px;letter-spacing:-.01em;white-space:normal;line-height:1.05}
 .grid button{position:relative;border:0;padding:0;background:var(--white);box-shadow:3px 3px 0 var(--ink);display:flex;flex-direction:column;overflow:hidden}
 .grid button img{width:100%;aspect-ratio:1;height:auto;object-fit:cover;display:block}
 .grid button span{display:block;background:var(--ink);color:var(--paper);font:800 15px/1 var(--disp);padding:5px 3px 4px;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -1,6 +1,6 @@
 # Resenha Fighter
 
-Jogo de luta no navegador com 18 lutadores da resenha.
+Jogo de luta no navegador com 19 lutadores da resenha.
 
 **Jogar:** https://juniorkajitani-prog.github.io/resenha-fighter/
 
@@ -10,7 +10,6 @@ Jogo de luta no navegador com 18 lutadores da resenha.
 ## Regras da casa
 - Todo mundo tem a mesma força, velocidade e alcance.
 - Soco defendido não tira vida, só fôlego.
-- Ficou 3 segundos sem levar soco que tire vida? A vida volta aos poucos (1,5 por segundo).
 - Vida zerou, caiu: o juiz conta até 10. Para levantar, encha o termômetro clicando/tocando rápido. Cada queda pede mais toques (14, 23, 32, 41…), o termômetro esvazia mais rápido e o lutador volta com menos vida.
 - 3 rounds de 60 s. Sem nocaute, vence quem bateu mais.
 
