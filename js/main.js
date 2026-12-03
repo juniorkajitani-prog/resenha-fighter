@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=10';
-import { createAI } from './ai.js?v=10';
-import { Net, cleanCode } from './net.js?v=10';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=11';
+import { createAI } from './ai.js?v=11';
+import { Net, cleanCode } from './net.js?v=11';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,11 +21,11 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json?v=10', { cache: 'no-cache' })).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=10`, { cache: 'no-cache' }).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=11', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=11`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json?v=10', { cache: 'no-cache' })).json();
-  try { S.fatList = await (await fetch('assets/fatality/index.json?v=10', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
+  S.ref = await (await fetch('assets/ref/data.json?v=11', { cache: 'no-cache' })).json();
+  try { S.fatList = await (await fetch('assets/fatality/index.json?v=11', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -438,8 +438,8 @@ function showResult(e, M) {
 const fatCache = {};
 function loadFat(cid) {
   if (!fatCache[cid]) fatCache[cid] = Promise.all([
-    fetch(`assets/fatality/${cid}/data.json?v=10`, { cache: 'no-cache' }).then(r => r.json()),
-    loadImg(`assets/fatality/${cid}/sheet.webp?v=10`),
+    fetch(`assets/fatality/${cid}/data.json?v=11`, { cache: 'no-cache' }).then(r => r.json()),
+    loadImg(`assets/fatality/${cid}/sheet.webp?v=11`),
   ]);
   return fatCache[cid];
 }
@@ -455,6 +455,11 @@ async function startFatality(fromNet) {
   // posições: o alvo fica exatamente onde o fogo alcança, dentro do ringue
   let wx = W1.x, lx = wx + face * data.gap;
   if (lx > W - 70) { wx -= lx - (W - 70); lx = W - 70; } if (lx < 70) { wx += 70 - lx; lx = 70; }
+  if (data.reach) { // a cena inteira (carro chegando e parado) tem que caber no ringue
+    const lo = data.back - 20, hi = W + 30 - data.reach;
+    wx = face > 0 ? Math.min(Math.max(wx, lo), hi) : Math.max(Math.min(wx, W - lo), W - hi);
+    lx = wx + face * data.gap;
+  }
   S.fat = { data, img, w, cid, face, wx, lx, t: 0, step: -1, M, e };
   S.fatDone = false;
 }
@@ -468,6 +473,10 @@ function fatSfx(name) {
     case 'laugh': [0, 130, 260, 390].forEach((d, i) => setTimeout(() => tone(520 + i * 60, .09, 'square', .09), d)); break;
     case 'inhale': noise(.7, .25, 700); break;
     case 'fire': noise(1.6, .8, 900); tone(90, 1.4, 'sawtooth', .25, .5); break;
+    case 'bip': tone(1800, .08, 'square', .12); setTimeout(() => tone(1800, .08, 'square', .12), 160); break;
+    case 'engine': tone(70, .8, 'sawtooth', .3, 2.2); noise(.6, .3, 600); break;
+    case 'crash': noise(.6, 1, 2500); tone(60, .6, 'square', .4, .4); break;
+    case 'skid': noise(1, .5, 3000); tone(900, .9, 'triangle', .1, .6); break;
     case 'oxente': tone(300, .5, 'sawtooth', .3, 1.8); setTimeout(() => tone(420, .6, 'sawtooth', .3, .6), 180); noise(.5, .3, 2500); break;
     case 'swing': noise(.25, .6, 4000); break;
     case 'slice': noise(.18, .8, 6000); tone(1400, .15, 'square', .15, .3); break;
@@ -507,17 +516,23 @@ function drawFatality(dt) {
     ctx.drawImage(limg, xy[0], xy[1], ch.cell, ch.cell, -ch.cell / 2, -ch.base, ch.cell, ch.cell); ctx.restore();
     // estrelinhas de tonto
     for (let k = 0; k < 3; k++) { const a = F.t / 14 + k * 2.1; ctx.fillStyle = C.paper; ctx.font = `900 22px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('★', OX + F.lx * SCALE + Math.cos(a) * 34, GY - 300 + Math.sin(a) * 9); }
-  } else if (st.fx) {
+  }
+  const drawFx = () => {
+    if (!st.fx) return;
     const flick = st.fx === 'burn' ? 1 + Math.sin(F.t / 2.3) * .025 : 1;
     ctx.save(); ctx.translate(OX + F.lx * SCALE, GY); ctx.scale(F.face * SCALE * flick, SCALE * (2 - flick));
     const xy = D.frames[st.fx]; ctx.drawImage(F.img, xy[0], xy[1], CW, CH, -AX, -D.base, CW, CH); ctx.restore();
     if (st.fx === 'burn' && Math.random() < .6) fx.parts.push({ x: OX + F.lx * SCALE + (Math.random() - .5) * 90, y: GY - 60 - Math.random() * 200, vx: (Math.random() - .5) * 2, vy: -2 - Math.random() * 3, life: .8, col: Math.random() < .5 ? '#ffb020' : '#ff4a1a', w: 4 });
-  }
+  };
+  if (!st.fxTop) drawFx();
   // vencedor
-  ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(OX + F.wx * SCALE, GY + 2, 62, 12, 0, 0, 7); ctx.fill();
   const bob = st.me === 'party' ? Math.abs(Math.sin(F.t / 8)) * -10 : 0;
   const pop = st.pop && lt < 10 ? 1 + (10 - lt) / 10 * .12 : 1;
-  ctx.save(); ctx.translate(0, bob); drawFat(st.me, F.wx, F.face, pop); ctx.restore();
+  const dx = st.dx ? st.dx[0] + (st.dx[1] - st.dx[0]) * Math.min(1, lt / st.d) : 0;
+  if (!st.dx) { ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(OX + F.wx * SCALE, GY + 2, 62, 12, 0, 0, 7); ctx.fill(); }
+  if (st.also) drawFat(st.also.f, F.wx + F.face * st.also.dx, F.face);
+  ctx.save(); ctx.translate(0, bob); drawFat(st.me, F.wx + F.face * dx, F.face, pop); ctx.restore();
+  if (st.fxTop) drawFx();
   if (st.slash) { // rastro do golpe
     ctx.save(); ctx.translate(OX + F.wx * SCALE, GY - 150 * SCALE); ctx.scale(F.face, 1);
     ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineCap = 'round';
