@@ -1,5 +1,5 @@
 // Resenha Fighter — computador
-import { MOVES, BODY, emptyInput } from './sim.js?v=20';
+import { MOVES, BODY, emptyInput } from './sim.js?v=21';
 
 export const LEVELS = {
   facil:   { react: 26, block: 0.22, aggro: 0.012, mash: 4.2, jab: 0.7, retreat: 0.004 },
