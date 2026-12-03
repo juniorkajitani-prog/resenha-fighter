@@ -180,3 +180,9 @@ kbd{display:inline-block;min-width:30px;text-align:center;font:800 15px/1 var(--
   .pad-r{grid-template-columns:repeat(2,72px);grid-template-rows:72px 72px}
 }
 @media (prefers-reduced-motion:reduce){.slab,.grid button{transition:none}}
+
+/* botão de fatality */
+.fatal{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%) rotate(-3deg);z-index:7;border:5px solid var(--ink);background:#b3000f;color:#fff;font:900 clamp(44px,9vw,96px)/.9 var(--disp);padding:16px 36px 12px;box-shadow:8px 8px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:8px;letter-spacing:.02em;animation:fatpulse .7s ease-in-out infinite alternate}
+.fatal small{font:800 16px/1 var(--body);letter-spacing:0;text-transform:none;color:#ffe500}
+@keyframes fatpulse{to{transform:translate(-50%,-50%) rotate(-3deg) scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.fatal{animation:none}}

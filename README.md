@@ -11,6 +11,7 @@ Jogo de luta no navegador com 20 lutadores da resenha.
 - Todo mundo tem a mesma força, velocidade e alcance.
 - Soco defendido não tira vida, só fôlego.
 - Vida zerou, caiu: o juiz conta até 10. Para levantar, encha o termômetro clicando/tocando rápido. Cada queda pede mais toques (14, 23, 32, 41…), o termômetro esvazia mais rápido e o lutador volta com menos vida.
+- Fatality: ao vencer por nocaute com Alexandre, Marciel ou Rafa, aparece o botão FATALITY para a cena final.
 - 3 rounds de 60 s. Sem nocaute, vence quem bateu mais.
 
 ## Controles

@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=8';
-import { createAI } from './ai.js?v=8';
-import { Net, cleanCode } from './net.js?v=8';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=10';
+import { createAI } from './ai.js?v=10';
+import { Net, cleanCode } from './net.js?v=10';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,10 +21,11 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json?v=8', { cache: 'no-cache' })).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=8`, { cache: 'no-cache' }).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=10', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=10`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json?v=8', { cache: 'no-cache' })).json();
+  S.ref = await (await fetch('assets/ref/data.json?v=10', { cache: 'no-cache' })).json();
+  try { S.fatList = await (await fetch('assets/fatality/index.json?v=10', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -194,6 +195,7 @@ function onCtl(d) {
     case 'again': S.again[opp] = true; updateWait(); hostMaybeRematch(); break;
     case 'select': backToSelectOnline(false); break;
     case 'leave': S.net && S.net._lost('A outra pessoa saiu da partida.'); break;
+    case 'fatal': startFatality(true); break;
   }
 }
 function hostMaybeStart() {
@@ -236,6 +238,7 @@ async function beginMatch(c1, c2) {
   S.M = newMatch(S.chars[c1], S.chars[c2]);
   S.imgA = await charImg(c1); S.imgB = await charImg(c2); S.refSheet = await S.refImg;
   S.paused = false; S.resultShown = false; fx.reset(); refBot.reset();
+  clearTimeout(S.fatOffer); clearTimeout(S.fatWait); S.fat = null; S.fatDone = false; S.lastOver = null; $('#btn-fatal').hidden = true;
   hideOverlays(); show('s-fight'); resize(); updateTouch();
   local.reset();
   startLoop();
@@ -401,19 +404,141 @@ function onOver(e) {
   const M = S.M;
   fx.banner(e.reason === 'Nocaute' ? 'Nocaute!' : e.reason === 'Empate' ? 'Empate!' : 'Decisão', 150, C.pink);
   if (S.resultShown) return; S.resultShown = true;
-  setTimeout(() => {
-    if (!S.M || S.M !== M) return;
-    const w = e.winner, name = w >= 0 ? S.chars[M.f[w].cid].name : '';
-    $('#res-img').src = w >= 0 ? `assets/chars/${M.f[w].cid}/full.webp` : `assets/chars/${M.f[0].cid}/full.webp`;
-    $('#res-img').alt = name;
-    let title;
-    if (w < 0) title = 'Empate';
-    else if (S.mode === 'cpu') title = w === 0 ? 'Você venceu!' : 'Você perdeu';
-    else title = w === S.me ? 'Você venceu!' : 'Você perdeu';
-    $('#res-title').textContent = title;
-    $('#res-sub').textContent = w < 0 ? 'Ninguém levou essa. Bora de novo?' : `${name} venceu por ${e.reason.toLowerCase()}.`;
-    updateWait(); $('#o-result').hidden = false; $('#btn-again').focus();
-  }, e.reason === 'Nocaute' ? 2600 : 1800);
+  const w = e.winner, wcid = w >= 0 ? M.f[w].cid : null;
+  const canFat = e.reason === 'Nocaute' && wcid && (S.fatList || []).includes(wcid);
+  S.lastOver = e;
+  if (canFat) {
+    const mine = S.mode === 'cpu' ? w === 0 : w === S.me;
+    loadFat(wcid);
+    S.fatWait = setTimeout(() => {
+      if (!S.M || S.M !== M || S.fat) return;
+      if (mine) { $('#btn-fatal').hidden = false; S.fatOffer = setTimeout(() => { $('#btn-fatal').hidden = true; if (!S.fat) showResult(e, M); }, 6000); }
+      else S.fatOffer = setTimeout(() => { if (!S.fat) showResult(e, M); }, 6400); // o outro jogador pode estar escolhendo o fatality
+    }, 1500);
+    return;
+  }
+  setTimeout(() => showResult(e, M), e.reason === 'Nocaute' ? 2600 : 1800);
+}
+function showResult(e, M) {
+  if (!S.M || S.M !== M || !$('#o-result').hidden) return;
+  $('#btn-fatal').hidden = true;
+  const w = e.winner, name = w >= 0 ? S.chars[M.f[w].cid].name : '';
+  $('#res-img').src = w >= 0 ? `assets/chars/${M.f[w].cid}/full.webp` : `assets/chars/${M.f[0].cid}/full.webp`;
+  $('#res-img').alt = name;
+  let title;
+  if (w < 0) title = 'Empate';
+  else if (S.mode === 'cpu') title = w === 0 ? 'Você venceu!' : 'Você perdeu';
+  else title = w === S.me ? 'Você venceu!' : 'Você perdeu';
+  $('#res-title').textContent = title;
+  $('#res-sub').textContent = w < 0 ? 'Ninguém levou essa. Bora de novo?' : `${name} venceu por ${S.fatDone ? 'FATALITY' : e.reason.toLowerCase()}.`;
+  updateWait(); $('#o-result').hidden = false; $('#btn-again').focus();
+}
+
+/* ---------- fatality ---------- */
+const fatCache = {};
+function loadFat(cid) {
+  if (!fatCache[cid]) fatCache[cid] = Promise.all([
+    fetch(`assets/fatality/${cid}/data.json?v=10`, { cache: 'no-cache' }).then(r => r.json()),
+    loadImg(`assets/fatality/${cid}/sheet.webp?v=10`),
+  ]);
+  return fatCache[cid];
+}
+async function startFatality(fromNet) {
+  const M = S.M, e = S.lastOver; if (!M || !e || S.fat || e.winner < 0) return;
+  clearTimeout(S.fatOffer); clearTimeout(S.fatWait); $('#btn-fatal').hidden = true;
+  if (!fromNet && S.mode === 'online') S.net && S.net.send({ t: 'fatal' });
+  const w = e.winner, cid = M.f[w].cid;
+  const [data, img] = await loadFat(cid);
+  if (S.M !== M) return;
+  const W1 = M.f[w], L = M.f[1 - w];
+  let face = L.x >= W1.x ? 1 : -1;
+  // posições: o alvo fica exatamente onde o fogo alcança, dentro do ringue
+  let wx = W1.x, lx = wx + face * data.gap;
+  if (lx > W - 70) { wx -= lx - (W - 70); lx = W - 70; } if (lx < 70) { wx += 70 - lx; lx = 70; }
+  S.fat = { data, img, w, cid, face, wx, lx, t: 0, step: -1, M, e };
+  S.fatDone = false;
+}
+$('#btn-fatal').addEventListener('click', () => startFatality(false));
+addEventListener('keydown', e => { if (!$('#btn-fatal').hidden && (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyK')) { e.preventDefault(); startFatality(false); } });
+
+function fatSfx(name) {
+  switch (name) {
+    case 'mask': tone(180, .25, 'sawtooth', .12, .6); break;
+    case 'swirl': noise(.9, .35, 1200); tone(220, .9, 'sine', .25, 3); break;
+    case 'laugh': [0, 130, 260, 390].forEach((d, i) => setTimeout(() => tone(520 + i * 60, .09, 'square', .09), d)); break;
+    case 'inhale': noise(.7, .25, 700); break;
+    case 'fire': noise(1.6, .8, 900); tone(90, 1.4, 'sawtooth', .25, .5); break;
+    case 'oxente': tone(300, .5, 'sawtooth', .3, 1.8); setTimeout(() => tone(420, .6, 'sawtooth', .3, .6), 180); noise(.5, .3, 2500); break;
+    case 'swing': noise(.25, .6, 4000); break;
+    case 'slice': noise(.18, .8, 6000); tone(1400, .15, 'square', .15, .3); break;
+    case 'pop': tone(600, .12, 'sine', .3, 2.5); break;
+    case 'cig': for (let k = 0; k < 6; k++) setTimeout(() => noise(.08, .3, 5000), k * 60); break;
+    case 'fatality': tone(110, 1.6, 'sawtooth', .35, .5); setTimeout(() => tone(82, 1.8, 'square', .25, .6), 250); noise(.4, .5, 400); break;
+  }
+}
+
+function drawFatality(dt) {
+  const F = S.fat, D = F.data, M = F.M;
+  F.t += dt * 60;
+  // qual etapa
+  let acc = 0, idx = 0;
+  for (idx = 0; idx < D.steps.length; idx++) { if (F.t < acc + D.steps[idx].d) break; acc += D.steps[idx].d; }
+  const done = idx >= D.steps.length;
+  if (done) idx = D.steps.length - 1;
+  const st = D.steps[idx], lt = F.t - acc;
+  if (idx !== F.step) {
+    F.step = idx; if (st.sfx) fatSfx(st.sfx); if (st.shake) fx.shake(st.shake);
+    if (st.flash) F.flash = { col: st.flash, a: 1 };
+  }
+  // escurece a arena
+  ctx.fillStyle = 'rgba(10,0,0,.5)'; ctx.fillRect(0, 0, VW, VH);
+  if (st.glow) { const g = ctx.createRadialGradient(OX + F.lx * SCALE, GY - 120, 20, OX + F.lx * SCALE, GY - 120, 420); g.addColorStop(0, 'rgba(255,122,26,.45)'); g.addColorStop(1, 'rgba(255,122,26,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+  const CW = D.cw || D.cell, CH = D.ch || D.cell, AX = D.ax !== undefined ? D.ax : CW / 2;
+  const drawFat = (name, x, flip, k = 1) => {
+    const xy = D.frames[name]; ctx.save(); ctx.translate(OX + x * SCALE, GY); ctx.scale(flip * SCALE * k, SCALE * k);
+    ctx.drawImage(F.img, xy[0], xy[1], CW, CH, -AX, -D.base, CW, CH); ctx.restore();
+  };
+  // adversário
+  const L = M.f[1 - F.w], ch = S.chars[L.cid], limg = F.w === 0 ? S.imgB : S.imgA;
+  if (st.foe === 'dizzy') {
+    const xy = ch.frames.hurt_0 || ch.frames.idle_0, sway = Math.sin(F.t / 9) * 4;
+    ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(OX + F.lx * SCALE, GY + 2, 62, 12, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(OX + F.lx * SCALE + sway, GY); ctx.scale(-F.face * SCALE, SCALE);
+    ctx.drawImage(limg, xy[0], xy[1], ch.cell, ch.cell, -ch.cell / 2, -ch.base, ch.cell, ch.cell); ctx.restore();
+    // estrelinhas de tonto
+    for (let k = 0; k < 3; k++) { const a = F.t / 14 + k * 2.1; ctx.fillStyle = C.paper; ctx.font = `900 22px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('★', OX + F.lx * SCALE + Math.cos(a) * 34, GY - 300 + Math.sin(a) * 9); }
+  } else if (st.fx) {
+    const flick = st.fx === 'burn' ? 1 + Math.sin(F.t / 2.3) * .025 : 1;
+    ctx.save(); ctx.translate(OX + F.lx * SCALE, GY); ctx.scale(F.face * SCALE * flick, SCALE * (2 - flick));
+    const xy = D.frames[st.fx]; ctx.drawImage(F.img, xy[0], xy[1], CW, CH, -AX, -D.base, CW, CH); ctx.restore();
+    if (st.fx === 'burn' && Math.random() < .6) fx.parts.push({ x: OX + F.lx * SCALE + (Math.random() - .5) * 90, y: GY - 60 - Math.random() * 200, vx: (Math.random() - .5) * 2, vy: -2 - Math.random() * 3, life: .8, col: Math.random() < .5 ? '#ffb020' : '#ff4a1a', w: 4 });
+  }
+  // vencedor
+  ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(OX + F.wx * SCALE, GY + 2, 62, 12, 0, 0, 7); ctx.fill();
+  const bob = st.me === 'party' ? Math.abs(Math.sin(F.t / 8)) * -10 : 0;
+  const pop = st.pop && lt < 10 ? 1 + (10 - lt) / 10 * .12 : 1;
+  ctx.save(); ctx.translate(0, bob); drawFat(st.me, F.wx, F.face, pop); ctx.restore();
+  if (st.slash) { // rastro do golpe
+    ctx.save(); ctx.translate(OX + F.wx * SCALE, GY - 150 * SCALE); ctx.scale(F.face, 1);
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { ctx.lineWidth = 14 - k * 4; ctx.beginPath(); ctx.arc(40, 0, 150 + k * 16, -1.1 + lt * .05, .9); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (st.spray) { // cigarros voando
+    for (let k = 0; k < 2; k++) fx.parts.push({ x: OX + (F.wx + F.face * 70) * SCALE, y: GY - (150 + Math.random() * 40) * SCALE, vx: F.face * (11 + Math.random() * 6), vy: (Math.random() - .6) * 2, life: .7, col: Math.random() < .5 ? '#ff7a1a' : '#fff4d6', w: 5 });
+  }
+  // clarão
+  if (F.flash) { ctx.globalAlpha = F.flash.a * .55; ctx.fillStyle = F.flash.col; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; F.flash.a -= dt * 2.2; if (F.flash.a <= 0) F.flash = null; }
+  // letreiro
+  if (st.title) {
+    const p = Math.min(1, lt / 14), s = 2.4 - p * 1.4;
+    ctx.save(); ctx.translate(VW / 2, 250); ctx.scale(s, s); ctx.rotate(-.03); ctx.textAlign = 'center';
+    ctx.font = `900 150px ${FONT}`; ctx.lineWidth = 16; ctx.strokeStyle = C.ink; ctx.strokeText('FATALITY', 0, 0);
+    const g = ctx.createLinearGradient(0, -110, 0, 0); g.addColorStop(0, '#ff5a3a'); g.addColorStop(1, '#a5000f'); ctx.fillStyle = g; ctx.fillText('FATALITY', 0, 0);
+    ctx.font = `900 34px ${FONT}`; ctx.lineWidth = 8; const nm = S.chars[F.cid].name.toUpperCase() + ' VENCE';
+    ctx.strokeText(nm, 0, 52); ctx.fillStyle = C.white; ctx.fillText(nm, 0, 52); ctx.restore();
+  }
+  if (done && !F.ended) { F.ended = true; S.fatDone = true; setTimeout(() => showResult(F.e, M), 600); }
 }
 
 /* ---------- juiz ---------- */
@@ -732,10 +857,13 @@ function render(dt) {
   const shx = sh ? (Math.random() - .5) * sh * K : 0, shy = sh ? (Math.random() - .5) * sh * K : 0;
   ctx.drawImage(bg, shx, shy);
   ctx.setTransform(K, 0, 0, K, shx, shy);
-  drawRef(M);
-  // quem está caído fica atrás
-  const order = M.f[0].state === 'down' || M.f[0].state === 'ko' ? [0, 1] : [1, 0];
-  drawFighter(M, order[0]); drawFighter(M, order[1]);
+  if (S.fat && S.fat.M === M) drawFatality(dt);
+  else {
+    drawRef(M);
+    // quem está caído fica atrás
+    const order = M.f[0].state === 'down' || M.f[0].state === 'ko' ? [0, 1] : [1, 0];
+    drawFighter(M, order[0]); drawFighter(M, order[1]);
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fgRopes, shx, shy);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   drawFX(dt);
@@ -746,4 +874,5 @@ function render(dt) {
   $('.pad-r').style.visibility = $('.pad-l').style.visibility = showMash ? 'hidden' : '';
 }
 
+if (new URLSearchParams(location.search).has('debug')) window.__S = S;
 boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;bottom:10px;left:10px;background:#fff;padding:8px">Não deu para carregar o jogo. Recarregue a página.</p>'); });
