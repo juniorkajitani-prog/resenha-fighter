@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=18';
-import { createAI } from './ai.js?v=18';
-import { Net, cleanCode } from './net.js?v=18';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=19';
+import { createAI } from './ai.js?v=19';
+import { Net, cleanCode } from './net.js?v=19';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,11 +21,11 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json?v=18', { cache: 'no-cache' })).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=18`, { cache: 'no-cache' }).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=19', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=19`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json?v=18', { cache: 'no-cache' })).json();
-  try { S.fatList = await (await fetch('assets/fatality/index.json?v=18', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
+  S.ref = await (await fetch('assets/ref/data.json?v=19', { cache: 'no-cache' })).json();
+  try { S.fatList = await (await fetch('assets/fatality/index.json?v=19', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -438,8 +438,8 @@ function showResult(e, M) {
 const fatCache = {};
 function loadFat(cid) {
   if (!fatCache[cid]) fatCache[cid] = Promise.all([
-    fetch(`assets/fatality/${cid}/data.json?v=18`, { cache: 'no-cache' }).then(r => r.json()),
-    loadImg(`assets/fatality/${cid}/sheet.webp?v=18`),
+    fetch(`assets/fatality/${cid}/data.json?v=19`, { cache: 'no-cache' }).then(r => r.json()),
+    loadImg(`assets/fatality/${cid}/sheet.webp?v=19`),
   ]);
   return fatCache[cid];
 }
