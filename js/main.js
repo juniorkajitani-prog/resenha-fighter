@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=16';
-import { createAI } from './ai.js?v=16';
-import { Net, cleanCode } from './net.js?v=16';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=17';
+import { createAI } from './ai.js?v=17';
+import { Net, cleanCode } from './net.js?v=17';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,11 +21,11 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json?v=16', { cache: 'no-cache' })).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=16`, { cache: 'no-cache' }).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=17', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=17`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json?v=16', { cache: 'no-cache' })).json();
-  try { S.fatList = await (await fetch('assets/fatality/index.json?v=16', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
+  S.ref = await (await fetch('assets/ref/data.json?v=17', { cache: 'no-cache' })).json();
+  try { S.fatList = await (await fetch('assets/fatality/index.json?v=17', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -438,8 +438,8 @@ function showResult(e, M) {
 const fatCache = {};
 function loadFat(cid) {
   if (!fatCache[cid]) fatCache[cid] = Promise.all([
-    fetch(`assets/fatality/${cid}/data.json?v=16`, { cache: 'no-cache' }).then(r => r.json()),
-    loadImg(`assets/fatality/${cid}/sheet.webp?v=16`),
+    fetch(`assets/fatality/${cid}/data.json?v=17`, { cache: 'no-cache' }).then(r => r.json()),
+    loadImg(`assets/fatality/${cid}/sheet.webp?v=17`),
   ]);
   return fatCache[cid];
 }
@@ -526,7 +526,8 @@ function drawFatality(dt) {
   const drawFx = () => {
     if (!st.fx) return;
     const flick = st.fx === 'burn' ? 1 + Math.sin(F.t / 2.3) * .025 : 1;
-    ctx.save(); ctx.translate(OX + F.lx * SCALE, GY); ctx.scale(F.face * SCALE * flick, SCALE * (2 - flick));
+    const fxx = F.lx + F.face * (st.fxdx || 0);
+    ctx.save(); ctx.translate(OX + fxx * SCALE, GY); ctx.scale(F.face * SCALE * flick, SCALE * (2 - flick));
     const xy = D.frames[st.fx]; ctx.drawImage(F.img, xy[0], xy[1], CW, CH, -AX, -D.base, CW, CH); ctx.restore();
     if (st.fx === 'burn' && Math.random() < .6) fx.parts.push({ x: OX + F.lx * SCALE + (Math.random() - .5) * 90, y: GY - 60 - Math.random() * 200, vx: (Math.random() - .5) * 2, vy: -2 - Math.random() * 3, life: .8, col: Math.random() < .5 ? '#ffb020' : '#ff4a1a', w: 4 });
   };
