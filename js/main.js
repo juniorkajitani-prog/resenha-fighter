@@ -1,7 +1,7 @@
 // Resenha Fighter — telas, renderização, controles, juiz, sons e rede
-import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=14';
-import { createAI } from './ai.js?v=14';
-import { Net, cleanCode } from './net.js?v=14';
+import { FPS, W, BODY, MOVES, ROUND_SECONDS, newMatch, step, snapshot, applySnapshot, emptyInput, getupNeed } from './sim.js?v=15';
+import { createAI } from './ai.js?v=15';
+import { Net, cleanCode } from './net.js?v=15';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -21,11 +21,11 @@ const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.decod
 function charImg(id) { return S.imgs[id] || (S.imgs[id] = loadImg(`assets/chars/${id}/sheet.webp`)); }
 
 async function boot() {
-  S.roster = await (await fetch('assets/roster.json?v=14', { cache: 'no-cache' })).json();
-  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=14`, { cache: 'no-cache' }).then(x => x.json())));
+  S.roster = await (await fetch('assets/roster.json?v=15', { cache: 'no-cache' })).json();
+  const datas = await Promise.all(S.roster.map(r => fetch(`assets/chars/${r.id}/data.json?v=15`, { cache: 'no-cache' }).then(x => x.json())));
   datas.forEach(d => { S.chars[d.id] = prepChar(d); });
-  S.ref = await (await fetch('assets/ref/data.json?v=14', { cache: 'no-cache' })).json();
-  try { S.fatList = await (await fetch('assets/fatality/index.json?v=14', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
+  S.ref = await (await fetch('assets/ref/data.json?v=15', { cache: 'no-cache' })).json();
+  try { S.fatList = await (await fetch('assets/fatality/index.json?v=15', { cache: 'no-cache' })).json(); } catch (_) { S.fatList = []; }
   buildGrid();
   // pré-carrega tudo em segundo plano
   setTimeout(() => { S.refImg = loadImg('assets/ref/sheet.webp'); S.roster.forEach(r => charImg(r.id)); }, 300);
@@ -438,8 +438,8 @@ function showResult(e, M) {
 const fatCache = {};
 function loadFat(cid) {
   if (!fatCache[cid]) fatCache[cid] = Promise.all([
-    fetch(`assets/fatality/${cid}/data.json?v=14`, { cache: 'no-cache' }).then(r => r.json()),
-    loadImg(`assets/fatality/${cid}/sheet.webp?v=14`),
+    fetch(`assets/fatality/${cid}/data.json?v=15`, { cache: 'no-cache' }).then(r => r.json()),
+    loadImg(`assets/fatality/${cid}/sheet.webp?v=15`),
   ]);
   return fatCache[cid];
 }
@@ -475,6 +475,7 @@ function fatSfx(name) {
     case 'fire': noise(1.6, .8, 900); tone(90, 1.4, 'sawtooth', .25, .5); break;
     case 'guns': for (let k = 0; k < 8; k++) setTimeout(() => { noise(.07, .7, 3500); tone(140, .06, 'square', .2, .5); }, k * 85); break;
     case 'pull': tone(200, .5, 'sawtooth', .2, .4); noise(.4, .4, 1500); setTimeout(() => tone(700, .1, 'sine', .3, 2), 380); break;
+    case 'roar': tone(60, 1.2, 'sawtooth', .45, .6); noise(1, .6, 700); break;
     case 'grow': tone(90, .9, 'sawtooth', .25, 3); noise(.8, .4, 900); break;
     case 'bip': tone(1800, .08, 'square', .12); setTimeout(() => tone(1800, .08, 'square', .12), 160); break;
     case 'engine': tone(70, .8, 'sawtooth', .3, 2.2); noise(.6, .3, 600); break;
